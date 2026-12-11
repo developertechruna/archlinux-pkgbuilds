@@ -1,0 +1,21 @@
+# makepkg build directories and artifacts
+src/
+pkg/
+*.pkg.tar.*
+*.log
+
+# Local upstream archives (not tracked in git)
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.tgz
+*.zip
+*.deb
+*.rpm
+*.AppImage
+
+# Editor / OS metadata
+.DS_Store
+.idea/
+.vscode/
+*~
