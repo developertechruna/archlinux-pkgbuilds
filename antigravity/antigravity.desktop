@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Antigravity
+Comment=Agentic desktop application from Google
+GenericName=AI Agent Desktop
+Exec=/usr/bin/antigravity %U
+TryExec=/usr/bin/antigravity
+Icon=antigravity
+Type=Application
+Terminal=false
+StartupNotify=true
+StartupWMClass=Antigravity
+Categories=Development;Utility;
+MimeType=x-scheme-handler/antigravity;
+Keywords=antigravity;google;ai;agent;ide;

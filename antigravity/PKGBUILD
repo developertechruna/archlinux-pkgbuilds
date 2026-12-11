@@ -1,0 +1,98 @@
+# Maintainer: Johnny <johnny@localhost>
+
+pkgname=antigravity
+pkgver=2.39.0
+pkgrel=1
+pkgdesc='Antigravity - Agentic Desktop Application from Google'
+arch=('x86_64')
+url='https://antigravity.google/'
+license=('LicenseRef-Google-Antigravity')
+depends=(
+    'alsa-lib'
+    'at-spi2-core'
+    'bash'
+    'cairo'
+    'dbus'
+    'expat'
+    'glib2'
+    'glibc'
+    'gtk3'
+    'hicolor-icon-theme'
+    'libcups'
+    'libdrm'
+    'libgcc'
+    'libsecret'
+    'libx11'
+    'libxcb'
+    'libxcomposite'
+    'libxdamage'
+    'libxext'
+    'libxfixes'
+    'libxkbcommon'
+    'libxrandr'
+    'mesa'
+    'nspr'
+    'nss'
+    'pango'
+    'systemd-libs'
+)
+makedepends=('python')
+optdepends=(
+    'pipewire: WebRTC screen and window sharing under Wayland'
+    'xdg-utils: open external URLs with default browser'
+)
+provides=('antigravity')
+conflicts=('antigravity-bin')
+options=('!strip' '!debug')
+install="$pkgname.install"
+source=(
+    'Antigravity.tar.gz'
+    'antigravity.sh'
+    'antigravity.desktop'
+)
+sha256sums=(
+    '0f32b62a9fc6a72f65b33f0796e0c4aa1ae199f7a69c0581dec36c5ef92986a0'
+    'd5339ba4a0a72c65a627e40cfbfeb3335f1402bf9e4eb4d6adbd5eb3ee0a7729'
+    'f69ad62f423085e5b3db5b31ddba81e9ce5eeab039d41b03cffd4a86cf23633d'
+)
+
+package() {
+    install -d "$pkgdir/opt"
+    cp -a "$srcdir/Antigravity-x64" "$pkgdir/opt/$pkgname"
+
+    # Normalize directory permissions/timestamps (upstream archive uses epoch-0 directory mtimes)
+    find "$pkgdir/opt/$pkgname" -type d -exec chmod 755 {} + -exec touch -r "$srcdir/Antigravity-x64/antigravity" {} +
+    chmod 755 "$pkgdir/opt/$pkgname/antigravity" \
+              "$pkgdir/opt/$pkgname/chrome_crashpad_handler" \
+              "$pkgdir/opt/$pkgname/resources/bin/language_server"
+    chmod 4755 "$pkgdir/opt/$pkgname/chrome-sandbox"
+
+    # Extract 512x512 icon.png directly from Electron ASAR archive
+    python3 - "$srcdir/Antigravity-x64/resources/app.asar" \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps/$pkgname.png" << 'PY'
+import json, pathlib, struct, sys
+asar_path, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+with asar_path.open("rb") as f:
+    _, h_size, _, json_len = struct.unpack("<IIII", f.read(16))
+    header = json.loads(f.read(h_size - 8)[:json_len].decode("utf-8"))
+    node = header["files"]["icon.png"]
+    f.seek(8 + h_size + int(node["offset"]))
+    data = f.read(int(node["size"]))
+if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+    raise RuntimeError("Extracted icon.png is not a valid PNG")
+out_path.parent.mkdir(parents=True, exist_ok=True)
+out_path.write_bytes(data)
+PY
+    chmod 644 "$pkgdir/usr/share/icons/hicolor/512x512/apps/$pkgname.png"
+    install -d "$pkgdir/usr/share/pixmaps"
+    ln -s "../icons/hicolor/512x512/apps/$pkgname.png" "$pkgdir/usr/share/pixmaps/$pkgname.png"
+
+    # Launcher wrapper and desktop entry
+    install -Dm755 "$srcdir/antigravity.sh" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$srcdir/antigravity.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+
+    # Licenses
+    install -d "$pkgdir/usr/share/licenses/$pkgname"
+    ln -s "/opt/$pkgname/LICENSE.electron.txt" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.electron.txt"
+    ln -s "/opt/$pkgname/LICENSES.chromium.html" "$pkgdir/usr/share/licenses/$pkgname/LICENSES.chromium.html"
+}
